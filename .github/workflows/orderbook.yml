@@ -2,14 +2,8 @@ name: Capture and Upload OrderBook
 
 on:
   schedule:
-  - cron: "50 15 * * *"
-    # 08:30 JST (23:30 UTC) / 15:30 JST (06:30 UTC) / 16:30 JST (07:30 UTC)
-    # 20:30 JST (11:30 UTC) / 21:30 JST (12:30 UTC)
-  - cron: "30 23 * * *"
-  - cron: "30 6 * * *"
-  - cron: "30 7 * * *"
-  - cron: "30 11 * * *"
-  - cron: "30 12 * * *"
+    # 毎時0分・30分に実行（UTC基準でも30分間隔は同じ）
+    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 jobs:
@@ -30,59 +24,14 @@ jobs:
         id: schedule_check
         run: |
           python - << 'EOF'
-          import calendar
           import os
           from datetime import datetime, timedelta, timezone
 
           jst = timezone(timedelta(hours=9))
           now = datetime.now(jst)
-          today = now.date()
+          should_run = True
 
-          def nth_weekday(year: int, month: int, weekday: int, n: int):
-              # weekday: Monday=0 ... Sunday=6
-              cal = calendar.monthcalendar(year, month)
-              days = [week[weekday] for week in cal if week[weekday] != 0]
-              return datetime(year, month, days[n - 1]).date()
-
-          # 11月第1日曜〜翌年3月第2日曜の判定
-          if today.month in (11, 12):
-              start_date = nth_weekday(today.year, 11, 6, 1)
-              end_date = nth_weekday(today.year + 1, 3, 6, 2)
-          elif today.month in (1, 2, 3):
-              start_date = nth_weekday(today.year - 1, 11, 6, 1)
-              end_date = nth_weekday(today.year, 3, 6, 2)
-          else:
-              start_date = None
-              end_date = None
-
-          is_winter = bool(start_date and end_date and (start_date <= today <= end_date))
-
-          # 実際の実行時刻（分単位の余裕を持たせて判定: 08:30, 15:30, 16:30, 20:30, 21:30）
-          # GitHub Actions の cron は数分〜十数分遅れて発火することがあるため、該当する最も近い枠に紐づける
-          minutes_of_day = now.hour * 60 + now.minute
-          slots = {
-              "08:30": 8 * 60 + 30,
-              "15:30": 15 * 60 + 30,
-              "16:30": 16 * 60 + 30,
-              "20:30": 20 * 60 + 30,
-              "21:30": 21 * 60 + 30,
-          }
-          nearest_slot, diff = min(
-              slots.items(),
-              key=lambda item: abs(minutes_of_day - item[1]),
-          )
-
-          # 60分以上離れている場合は対象外とする
-          if diff > 60:
-              should_run = False
-          elif nearest_slot == "08:30":
-              should_run = True
-          elif is_winter:
-              should_run = nearest_slot in ("16:30", "21:30")
-          else:
-              should_run = nearest_slot in ("15:30", "20:30")
-
-          print(f"JST now: {now.isoformat()}, is_winter: {is_winter}, nearest_slot: {nearest_slot}, should_run: {should_run}")
+          print(f"JST now: {now.isoformat()}, should_run: {should_run}")
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write(f"should_run={'true' if should_run else 'false'}\n")
           EOF
