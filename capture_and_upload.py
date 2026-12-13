@@ -34,7 +34,20 @@ def capture_screenshot(out_path: Path):
         page = context.new_page()
         page.goto(TARGET_URL, wait_until="domcontentloaded", timeout=30000)
         page.wait_for_timeout(4000)
-        page.screenshot(path=str(out_path), full_page=False)
+
+        # 「オープンオーダー」を含む親の枠要素を探してその部分だけ撮る例
+        heading = page.get_by_text("オープンオーダー", exact=False).first
+        # 必要に応じて上位の枠要素（例: グラフ全体を包むdiv）を指定する
+        target_box = heading.locator("xpath=ancestor::div[contains(@class, 'row') or position()<=6]").last
+
+        if heading.count() > 0:
+            heading.scroll_into_view_if_needed()
+            page.wait_for_timeout(1000)
+            # 要素単体をスクショ（余計なヘッダーや左メニューが写りにくくなる）
+            heading.locator("xpath=../..").screenshot(path=str(out_path))
+        else:
+            page.screenshot(path=str(out_path), full_page=False)
+
         browser.close()
 
 
