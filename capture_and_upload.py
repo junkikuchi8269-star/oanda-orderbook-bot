@@ -30,24 +30,32 @@ def get_drive_service():
 def capture_screenshot(out_path: Path):
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        context = browser.new_context(viewport={"width": 1440, "height": 900})
+        context = browser.new_context(viewport={"width": 1440, "height": 1200})
         page = context.new_page()
         page.goto(TARGET_URL, wait_until="domcontentloaded", timeout=30000)
-        page.wait_for_timeout(4000)
+        # グラフの描画完了を待つ（描画が間に合わない場合は 6000〜8000 に増やす）
+        page.wait_for_timeout(5000)
 
-        # 「オープンオーダー」を含む親の枠要素を探してその部分だけ撮る例
-        heading = page.get_by_text("オープンオーダー", exact=False).first
-        # 必要に応じて上位の枠要素（例: グラフ全体を包むdiv）を指定する
-        target_box = heading.locator("xpath=ancestor::div[contains(@class, 'row') or position()<=6]").last
+        # グラフ（canvas または svg）があればその位置を基準にする
+        chart = page.locator("canvas, svg").first
+        if chart.count() > 0:
+            chart.scroll_into_view_if_needed()
+            page.wait_for_timeout(1500)
+            box = chart.bounding_box()
+            if box:
+                # グラフの少し上から左右のグラフ全体が入る範囲を切り抜く
+                clip_area = {
+                    "x": max(0, box["x"] - 40),
+                    "y": max(0, box["y"] - 120),
+                    "width": 1150,
+                    "height": 760,
+                }
+                page.screenshot(path=str(out_path), clip=clip_area)
+                browser.close()
+                return
 
-        if heading.count() > 0:
-            heading.scroll_into_view_if_needed()
-            page.wait_for_timeout(1000)
-            # 要素単体をスクショ（余計なヘッダーや左メニューが写りにくくなる）
-            heading.locator("xpath=../..").screenshot(path=str(out_path))
-        else:
-            page.screenshot(path=str(out_path), full_page=False)
-
+        # 見つからない場合は画面上部からそのまま保存
+        page.screenshot(path=str(out_path), full_page=False)
         browser.close()
 
 
