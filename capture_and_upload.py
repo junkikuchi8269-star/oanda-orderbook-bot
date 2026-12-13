@@ -40,7 +40,7 @@ def capture_screenshot(out_path: Path):
         if selector.count() > 0:
             selector.scroll_into_view_if_needed()
             page.wait_for_timeout(500)
-            page.evaluate("window.scrollBy(0, 550)")
+            page.evaluate("window.scrollBy(0, 650)")
         else:
             # 見つからない場合はページ上部から一気に約950px下へスクロール
             page.evaluate("window.scrollTo(0, 950)")
