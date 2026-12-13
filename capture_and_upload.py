@@ -9,7 +9,7 @@ from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 from playwright.sync_api import sync_playwright
 
-TARGET_URL = "https://www.oanda.jp/lab-education/widget/order_book/"
+TARGET_URL = "https://www.oanda.jp/lab-education/oanda_lab/oanda_rab/open_position/"
 FOLDER_ID = os.environ["GDRIVE_FOLDER_ID"]
 SCOPES = ["https://www.googleapis.com/auth/drive.file"]
 
