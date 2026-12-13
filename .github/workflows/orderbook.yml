@@ -2,6 +2,7 @@ name: Capture and Upload OrderBook
 
 on:
   schedule:
+  　- cron: "37 15 * * *"
     # 08:30 JST (23:30 UTC) / 15:30 JST (06:30 UTC) / 16:30 JST (07:30 UTC)
     # 20:30 JST (11:30 UTC) / 21:30 JST (12:30 UTC)
     - cron: "30 23 * * *"
