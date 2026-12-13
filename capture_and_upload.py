@@ -30,34 +30,25 @@ def get_drive_service():
 def capture_screenshot(out_path: Path):
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        context = browser.new_context(viewport={"width": 1440, "height": 1200})
+        context = browser.new_context(viewport={"width": 1440, "height": 1000})
         page = context.new_page()
         page.goto(TARGET_URL, wait_until="domcontentloaded", timeout=30000)
-        # グラフの描画完了を待つ（描画が間に合わない場合は 6000〜8000 に増やす）
         page.wait_for_timeout(5000)
 
-        # グラフ（canvas または svg）があればその位置を基準にする
-        chart = page.locator("canvas, svg").first
-        if chart.count() > 0:
-            chart.scroll_into_view_if_needed()
-            page.wait_for_timeout(1500)
-            box = chart.bounding_box()
-            if box:
-                # グラフの少し上から左右のグラフ全体が入る範囲を切り抜く
-                clip_area = {
-                    "x": max(0, box["x"] - 40),
-                    "y": max(0, box["y"] - 120),
-                    "width": 1150,
-                    "height": 760,
-                }
-                page.screenshot(path=str(out_path), clip=clip_area)
-                browser.close()
-                return
+        # 「USD/JPY」の選択欄を見つけて、そこからさらに下へスクロールする
+        selector = page.get_by_text("USD/JPY").first
+        if selector.count() > 0:
+            selector.scroll_into_view_if_needed()
+            page.wait_for_timeout(500)
+            page.evaluate("window.scrollBy(0, 350)")
+        else:
+            # 見つからない場合はページ上部から一気に約950px下へスクロール
+            page.evaluate("window.scrollTo(0, 950)")
 
-        # 見つからない場合は画面上部からそのまま保存
+        # グラフの描画完了を待つ
+        page.wait_for_timeout(2000)
         page.screenshot(path=str(out_path), full_page=False)
         browser.close()
-
 
 def upload_to_drive(file_path: Path, folder_id: str):
     service = get_drive_service()
