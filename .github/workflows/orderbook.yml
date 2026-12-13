@@ -30,6 +30,7 @@ jobs:
         run: |
           python - << 'EOF'
           import calendar
+          import os
           from datetime import datetime, timedelta, timezone
 
           jst = timezone(timedelta(hours=9))
